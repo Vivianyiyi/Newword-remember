@@ -7,7 +7,6 @@ on:
   workflow_dispatch:
 
 jobs:
-
   build:
 
     runs-on: ubuntu-22.04
@@ -17,26 +16,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Accept Android Licenses
+      - name: Install Buildozer
         run: |
-          mkdir -p ~/.android
-          echo "24333f8a63b6825ea9c5514f83c2829b004d1fee" > ~/.android/repositories.cfg || true
+          python -m pip install --upgrade pip
+          pip install buildozer cython
+
+      - name: Install Linux deps
+        run: |
+          sudo apt update
+          sudo apt install -y \
+          git zip unzip openjdk-17-jdk \
+          python3-pip \
+          autoconf automake \
+          libtool pkg-config \
+          zlib1g-dev libncurses5-dev \
+          libncursesw5-dev libtinfo5 cmake \
+          libffi-dev libssl-dev
 
       - name: Build APK
-        uses: Digreatbrian/buildozer-action@v2
-        with:
-          buildozer-cmd: buildozer -v android debug
+        run: |
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
