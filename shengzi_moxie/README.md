@@ -98,5 +98,5 @@ iOS：用 `kivy-ios` + Xcode（`toolchain build kivy plyer`），代码无需改
 
 - `assets/fonts/wqy-microhei.ttf` 约 4.5 MB，是必需资源，打包时不要排除 `ttf`。
 - Android 10+ 分区存储下，填公共目录路径读 CSV 可能受限，优先用「粘贴导入」。
-APK Build Test
+- APK Build Test
 
