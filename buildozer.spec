@@ -25,7 +25,7 @@ source.exclude_patterns = *~
 version = 0.1.0
 
 # Python依赖
-requirements = python3,kivy,plyer,pyjnius
+requirements = python3==3.11.9,kivy==2.3.1,plyer,pyjnius
 
 # 屏幕方向
 orientation = portrait
@@ -41,8 +41,6 @@ fullscreen = 0
 android.api = 33
 
 android.minapi = 24
-
-android.sdk = 33
 
 android.ndk = 25b
 
