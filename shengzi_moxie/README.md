@@ -101,4 +101,5 @@ iOS：用 `kivy-ios` + Xcode（`toolchain build kivy plyer`），代码无需改
 - APK Build Test
 - Build Test 2
 - Build Test 3
+- - Build Test 4
 
