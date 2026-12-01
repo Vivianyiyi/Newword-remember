@@ -15,7 +15,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build APK
-        uses: ArtemSBulgakov/buildozer-action@v1
+        uses: Digreatbrian/buildozer-action@v2
 
         with:
-          command: buildozer android debug
+          workdir: shengzi_moxie
+          buildozer_version: stable
