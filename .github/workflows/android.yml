@@ -34,17 +34,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython==0.29.34
 
-      # 缓存完整 SDK/NDK，避免每次重下；key 带 v2 是为了绕开上次那份残缺缓存
+      # 缓存完整 SDK/NDK，避免每次重下。
+      # key 前缀 v3：绕开 v2 那份带空格目录名的残缺缓存
       - uses: actions/cache@v4
         with:
           path: ~/.buildozer/android/platform
-          key: ${{ runner.os }}-buildozer-v2-${{ hashFiles('buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-v3-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            ${{ runner.os }}-buildozer-v2-
+            ${{ runner.os }}-buildozer-v3-
 
-      # 关键修复：只清理「目录存在但没有 sdkmanager」的残缺状态。
-      # 绝对不要预建 android-sdk/ 或 licenses/ —— buildozer 以目录存在
-      # 判定 SDK 已安装，会直接跳过下载并去找 tools/bin/sdkmanager。
+      # 只清理「目录存在但 sdkmanager 缺失」的残缺 SDK。
+      # 绝不预建 android-sdk/ 或 licenses/ —— buildozer 以目录存在
+      # 判定 SDK 已安装，会跳过下载并直接去找 tools/bin/sdkmanager。
       # 许可由 spec 里的 android.accept_sdk_license = True 自动应答。
       - name: 清理残缺 SDK 目录
         run: |
@@ -56,6 +57,21 @@ jobs:
             rm -rf "$SDK"
           fi
           echo "SDK 状态检查完成"
+
+      # 清理上一版 spec 行内注释污染出的 build-* 目录
+      # （目录名里带空格或 # 会让 p4a 的 storage dir 校验直接失败）
+      - name: 清理残留的异常构建目录
+        run: |
+          PLATFORM="$HOME/.buildozer/android/platform"
+          if [ -d "$PLATFORM" ]; then
+            find "$PLATFORM" -maxdepth 1 -type d -name 'build-*' -print0 \
+              | while IFS= read -r -d '' d; do
+                  case "$(basename "$d")" in
+                    *" "*|*"#"*) echo "删除异常目录: $d"; rm -rf "$d" ;;
+                  esac
+                done
+          fi
+          echo "构建目录检查完成"
 
       - name: 构建 APK
         run: buildozer -v android debug
