@@ -1,4 +1,4 @@
-# 生字默写小助手（小学一年级语文）
+<img width="1111" height="912" alt="image" src="https://github.com/user-attachments/assets/5c25d4cf-519b-4e75-a5e8-17fa6b6dadf0" /># 生字默写小助手（小学一年级语文）
 
 家长导入生字词库，孩子独立听音 → 田字格手写 → 提交 → 看对错。
 Python + Kivy，可打包为 Android APK。
@@ -98,3 +98,5 @@ iOS：用 `kivy-ios` + Xcode（`toolchain build kivy plyer`），代码无需改
 
 - `assets/fonts/wqy-microhei.ttf` 约 4.5 MB，是必需资源，打包时不要排除 `ttf`。
 - Android 10+ 分区存储下，填公共目录路径读 CSV 可能受限，优先用「粘贴导入」。
+APK Build Test
+
