@@ -6,17 +6,21 @@ on:
       - main
 
 jobs:
+
   build:
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
 
       - uses: actions/checkout@v4
 
+      - name: Set Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Build APK
         uses: Digreatbrian/buildozer-action@v2
-
         with:
-          workdir: shengzi_moxie
-          buildozer_version: stable
+          buildozer-cmd: buildozer android debug
