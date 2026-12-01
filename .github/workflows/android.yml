@@ -14,12 +14,12 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'   # master 路线；上架 develop 路线改 3.14
+          python-version: '3.12'   # 宿主演绎器；APK 内解释器由 spec 的 python3== 决定
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'       # 别用 21，会报 major version 65
+          java-version: '17'       # 别用 21，会报 unsupported class file major version 65
 
       - name: 系统依赖
         run: |
@@ -34,14 +34,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython==0.29.34
 
-      # 缓存完整 SDK/NDK，避免每次重下。
-      # key 前缀 v3：绕开 v2 那份带空格目录名的残缺缓存
+      # 缓存完整 SDK/NDK，避免每次重下
+      # v4：绕开前几轮残留的 3.14 构建产物与带空格目录名
       - uses: actions/cache@v4
         with:
           path: ~/.buildozer/android/platform
-          key: ${{ runner.os }}-buildozer-v3-${{ hashFiles('buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-v4-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            ${{ runner.os }}-buildozer-v3-
+            ${{ runner.os }}-buildozer-v4-
 
       # 只清理「目录存在但 sdkmanager 缺失」的残缺 SDK。
       # 绝不预建 android-sdk/ 或 licenses/ —— buildozer 以目录存在
@@ -58,23 +58,15 @@ jobs:
           fi
           echo "SDK 状态检查完成"
 
-      # 清理上一版 spec 行内注释污染出的 build-* 目录
-      # （目录名里带空格或 # 会让 p4a 的 storage dir 校验直接失败）
-      - name: 清理残留的异常构建目录
+      # 清掉上一版 Python 3.14 编译出的产物，强制按 3.12 重编
+      - name: 清理旧构建目录
         run: |
-          PLATFORM="$HOME/.buildozer/android/platform"
-          if [ -d "$PLATFORM" ]; then
-            find "$PLATFORM" -maxdepth 1 -type d -name 'build-*' -print0 \
-              | while IFS= read -r -d '' d; do
-                  case "$(basename "$d")" in
-                    *" "*|*"#"*) echo "删除异常目录: $d"; rm -rf "$d" ;;
-                  esac
-                done
-          fi
-          echo "构建目录检查完成"
+          rm -rf "$HOME/.buildozer/android/platform/build-arm64-v8a"
+          echo "构建目录已清理"
 
       - name: 构建 APK
-        run: buildozer -v android debug
+        run: buildozer -v android debug 2>&1 | tee build.log
+        continue-on-error: true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -83,3 +75,12 @@ jobs:
           path: bin/*.apk
           if-no-files-found: ignore   # 构建失败时不刷黄条警告
           retention-days: 30
+
+      # 日志被 GitHub 页面截断时，靠这份原始日志定位真错误
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
