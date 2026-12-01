@@ -1,53 +1,69 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-22.04          # 锁 22.04：libtinfo5 与 JDK 17 组合最稳
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'          # master 路线；若走 develop 改 3.14
+          python-version: '3.12'   # master 路线；上架 develop 路线改 3.14
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '17'       # 别用 21，会报 major version 65
 
       - name: 系统依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
+          sudo apt-get install -y \
+            git zip unzip autoconf libtool pkg-config zlib1g-dev \
+            libncurses5-dev libncursesw5-dev libtinfo5 cmake \
             libffi-dev libssl-dev automake autopoint gettext build-essential
 
-      - name: 安装 buildozer
-        run: pip install buildozer cython==0.29.34
+      - name: 安装 Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer cython==0.29.34
 
-      # 缓存必须放在写 licenses 之前，否则恢复缓存会覆盖掉许可文件
+      # 缓存完整 SDK/NDK，避免每次重下；key 带 v2 是为了绕开上次那份残缺缓存
       - uses: actions/cache@v4
         with:
           path: ~/.buildozer/android/platform
-          key: ${{ runner.os }}-buildozer-${{ hashFiles('buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-v2-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            ${{ runner.os }}-buildozer-v2-
 
-      - name: 预置 SDK 许可证
+      # 关键修复：只清理「目录存在但没有 sdkmanager」的残缺状态。
+      # 绝对不要预建 android-sdk/ 或 licenses/ —— buildozer 以目录存在
+      # 判定 SDK 已安装，会直接跳过下载并去找 tools/bin/sdkmanager。
+      # 许可由 spec 里的 android.accept_sdk_license = True 自动应答。
+      - name: 清理残缺 SDK 目录
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK/licenses"
-          printf '%s\n' \
-            '8933bad161af4178b1185d1a37fbf41ea5269c55' \
-            'd56f5187479451eabf01fb78af6dfcb131a6481e' \
-            > "$SDK/licenses/android-sdk-license"
-          printf '%s\n' '84831b9409646a918e30573bab4c9c91346d8abd' \
-            > "$SDK/licenses/android-sdk-preview-license"
+          if [ -d "$SDK" ] \
+             && [ ! -f "$SDK/tools/bin/sdkmanager" ] \
+             && [ ! -f "$SDK/cmdline-tools/bin/sdkmanager" ]; then
+            echo "检测到残缺 SDK 目录，删除以便 Buildozer 重新下载"
+            rm -rf "$SDK"
+          fi
+          echo "SDK 状态检查完成"
 
-      - name: 构建
+      - name: 构建 APK
         run: buildozer -v android debug
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: apk
+          name: shengzimoxie-debug-apk
           path: bin/*.apk
+          if-no-files-found: ignore   # 构建失败时不刷黄条警告
+          retention-days: 30
