@@ -44,12 +44,13 @@ fullscreen = 0
 # Android 工具链（本地 / CI 自测路线）
 # ndk 用 28c：p4a master 日志明确推荐 28c，25b 会在 link 阶段 mismatch
 # ------------------------------------------------------------------
-p4a.branch = master
+p4a.branch = v2026.05.09
 android.api = 31
 android.minapi = 21
-android.ndk = 28c
+android.ndk = 25b
 android.ndk_api = 21
 android.archs = arm64-v8a
+
 
 # Android 10+ 分区存储下 READ_EXTERNAL_STORAGE 对 Download 无效
 # 词库导入走粘贴导入 / SAF 文件选择器，故不声明权限
