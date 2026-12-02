@@ -25,7 +25,6 @@ android.numeric_version = 1
 #   p4a v2026.05.09 起默认拉 Python 3.14，而 workflow 里的
 #   Cython 0.29.x 不认 3.13+ 的 _PyLong_AsByteArray 新签名，
 #   编译 Kivy 的 _clock.c 会报 2 errors + Py_DEPRECATED(3.14)。
-#   钉 3.12 后 Cython 0.29.34 / Kivy 2.3.0 全在支持范围内。
 #
 # pyjnius：直调 Android TextToSpeech 慢速朗读
 # plyer：文件选择器与 TTS 兜底
@@ -43,11 +42,12 @@ fullscreen = 0
 
 # ------------------------------------------------------------------
 # Android 工具链（本地 / CI 自测路线）
+# ndk 用 28c：p4a master 日志明确推荐 28c，25b 会在 link 阶段 mismatch
 # ------------------------------------------------------------------
 p4a.branch = master
 android.api = 31
 android.minapi = 21
-android.ndk = 25b
+android.ndk = 28c
 android.ndk_api = 21
 android.archs = arm64-v8a
 
